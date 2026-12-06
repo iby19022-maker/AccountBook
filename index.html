@@ -44,6 +44,13 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    mark.search-hl {
+      background-color: #fef08a;
+      color: #111827;
+      padding: 0 2px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -72,11 +79,19 @@
           </button>
         </div>
 
-        <button onclick="toggleMoreMenu()" class="p-2 -mr-2 text-gray-800 active:bg-gray-100 rounded-full" aria-label="더보기">
-          <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
-            <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
-          </svg>
-        </button>
+        <div class="flex items-center gap-1 -mr-2">
+          <!-- 바로 검색 버튼 추가 -->
+          <button onclick="openSearchModal()" class="p-2 text-gray-700 active:bg-gray-100 rounded-full" aria-label="검색">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+            </svg>
+          </button>
+          <button onclick="toggleMoreMenu()" class="p-2 text-gray-800 active:bg-gray-100 rounded-full" aria-label="더보기">
+            <svg width="22" height="22" fill="currentColor" viewBox="0 0 24 24">
+              <circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/>
+            </svg>
+          </button>
+        </div>
       </header>
 
       <!-- 메신저 알림 자동 붙여넣기 바 -->
@@ -171,10 +186,22 @@
           </div>
         </div>
 
-        <!-- 메모 -->
-        <div class="flex items-center py-3.5">
-          <span class="w-20 text-[15px] text-gray-700 shrink-0">메모</span>
-          <input type="text" id="inputMemo" onfocus="hideKeypad()" placeholder="자동 입력 또는 직접 입력" class="flex-1 text-[15px] text-gray-900 bg-transparent outline-none placeholder-gray-300" />
+        <!-- 메모 (여러 줄 자동 확장 영역으로 개선) -->
+        <div class="flex items-start py-3.5">
+          <div class="w-20 shrink-0 pt-0.5">
+            <div class="text-[15px] text-gray-700">메모</div>
+            <button type="button" onclick="openMemoZoomModal()" class="mt-1.5 text-[11px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-medium active:bg-blue-100">
+              크게보기
+            </button>
+          </div>
+          <textarea
+            id="inputMemo"
+            rows="3"
+            onfocus="hideKeypad()"
+            oninput="autoResizeMemo(this)"
+            placeholder="알림 원문 자동 입력 또는 직접 메모 작성 (여러 줄 입력 가능)"
+            class="flex-1 text-[15px] leading-relaxed text-gray-900 bg-gray-50/70 rounded-lg p-2.5 border border-gray-200 focus:border-gray-500 focus:bg-white outline-none placeholder-gray-400 resize-none"
+          ></textarea>
         </div>
       </div>
 
@@ -244,6 +271,9 @@
         <button onclick="toggleDrawer(false); openPasteModal();" class="w-full flex items-center gap-4 px-5 py-4 active:bg-gray-100 text-left">
           <span>📩</span><span>메신저 알림 문구 분석</span>
         </button>
+        <button onclick="toggleDrawer(false); openSearchModal();" class="w-full flex items-center gap-4 px-5 py-4 active:bg-gray-100 text-left">
+          <span>🔍</span><span>메모·내역 전체 검색</span>
+        </button>
         <button onclick="toggleDrawer(false); exportCSV();" class="w-full flex items-center gap-4 px-5 py-4 active:bg-gray-100 text-left">
           <span>📥</span><span>엑셀(CSV) 내보내기</span>
         </button>
@@ -277,14 +307,14 @@
           <button onclick="closePasteModal()" class="text-gray-400 text-xl">✕</button>
         </div>
         <p class="text-[13px] text-gray-600 mb-3 leading-relaxed">
-          카카오톡, 문자, 은행 알림 문구를 붙여넣으면 <b>수입/지출, 금액, 날짜, 메모</b>가 자동으로 채워집니다.
+          카카오톡, 문자, 은행 알림 문구를 붙여넣으면 <b>수입/지출, 금액, 날짜, 메모 전체</b>가 자동으로 채워집니다.
         </p>
         <textarea id="rawSmsInput" rows="4" placeholder="예: 농협 출금 16,540원 12/04 21:23 하나로마트" class="w-full border border-gray-300 rounded-lg p-3 text-[14px] outline-none focus:border-gray-600 mb-3"></textarea>
         
         <div class="flex flex-wrap gap-1.5 mb-4">
-          <button onclick="fillSampleSms('농협 출금16,540원 12/04 21:23 하나로마트')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플1: 농협출금</button>
-          <button onclick="fillSampleSms('[KB국민] 83,000원 일시불 승인 산본갈비집 12/03 13:22')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플2: 카드승인</button>
-          <button onclick="fillSampleSms('신한 입금 2,500,000원 급여 12/05 09:00')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플3: 입금</button>
+          <button onclick="fillSampleSms('농협 출금16,540원 12/04 21:23 하나로마트 산본점 장보기')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플1: 농협출금</button>
+          <button onclick="fillSampleSms('[KB국민] 83,000원 일시불 승인 산본갈비집 가족외식 12/03 13:22')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플2: 카드승인</button>
+          <button onclick="fillSampleSms('신한 입금 2,500,000원 12월 급여 이체 12/05 09:00')" class="text-xs bg-gray-100 px-2.5 py-1.5 rounded text-gray-700">샘플3: 입금</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -335,6 +365,24 @@
       </header>
       <div id="extraModalBody" class="flex-1 overflow-y-auto p-4"></div>
     </div>
+
+    <!-- ==================== 9. 메모 전체 보기 모달 ==================== -->
+    <div id="memoFullModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeMemoFullModal()">
+      <div class="bg-white w-full max-w-[440px] rounded-xl p-5 shadow-xl flex flex-col max-h-[80dvh]">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-200">
+          <div>
+            <span id="memoFullCategory" class="text-[16px] font-bold text-gray-900">메모 전체 내용</span>
+            <span id="memoFullMeta" class="block text-[12px] text-gray-500 mt-0.5"></span>
+          </div>
+          <button onclick="closeMemoFullModal()" class="text-gray-400 text-xl px-1">✕</button>
+        </div>
+        <div id="memoFullText" class="py-4 text-[16px] leading-relaxed text-gray-900 whitespace-pre-wrap break-words overflow-y-auto select-text"></div>
+        <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-gray-100">
+          <button id="memoFullEditBtn" class="py-2.5 rounded-lg border border-gray-300 text-gray-800 text-[14px] font-medium">수정하기</button>
+          <button onclick="closeMemoFullModal()" class="py-2.5 rounded-lg bg-[#424242] text-white text-[14px] font-medium">닫기</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -349,9 +397,9 @@
     };
 
     const SAMPLE_TRANSACTIONS = [
-      { id: 't1', type: 'expense', date: '2026-12-04', time: '21:23', amount: 16540, category: '식음료', memo: '농협 출금16,540원 1...' },
-      { id: 't2', type: 'expense', date: '2026-12-03', time: '22:14', amount: 23010, category: '식음료', memo: '농협 출금23,010원 1...' },
-      { id: 't3', type: 'expense', date: '2026-12-03', time: '13:22', amount: 83000, category: '외식', memo: '농협 출금83,000원 1...' }
+      { id: 't1', type: 'expense', date: '2026-12-04', time: '21:23', amount: 16540, category: '식음료', memo: '농협 출금16,540원 12/04 21:23 하나로마트 산본점 장보기' },
+      { id: 't2', type: 'expense', date: '2026-12-03', time: '22:14', amount: 23010, category: '식음료', memo: '농협 출금23,010원 12/03 22:14 GS25 편의점 간식 및 음료' },
+      { id: 't3', type: 'expense', date: '2026-12-03', time: '13:22', amount: 83000, category: '외식', memo: '농협 출금83,000원 12/03 13:22 산본갈비집 점심 식사' }
     ];
 
     let categories = JSON.parse(localStorage.getItem(STORAGE_KEY_CAT)) || DEFAULT_CATEGORIES;
@@ -400,6 +448,15 @@
     // ==================== 유틸리티 함수 ====================
     function formatNumber(num) {
       return Number(num || 0).toLocaleString('ko-KR');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     }
 
     function formatTime12h(time24) {
@@ -486,16 +543,29 @@
             <div class="divide-y divide-gray-50">
               ${items.map(tx => {
                 const amtColor = tx.type === 'income' ? 'text-[#2563eb]' : (tx.type === 'saving' ? 'text-emerald-600' : 'text-[#dc2626]');
+                const memoText = tx.memo || '';
+                const hasLongMemo = memoText.length > 14 || memoText.includes('\n');
                 return `
-                  <div onclick="openEntryForm('${tx.id}')" class="flex items-center justify-between px-4 py-3 active:bg-gray-50 cursor-pointer">
-                    <div class="flex items-center gap-4 min-w-0 pr-2">
-                      <span class="text-[13px] text-gray-500 w-16 shrink-0">${formatTime12h(tx.time)}</span>
-                      <div class="min-w-0">
-                        <div class="text-[16px] font-medium text-gray-900 truncate">${tx.category || '미분류'}</div>
-                        <div class="text-[13px] text-gray-500 truncate">${tx.memo || ''}</div>
+                  <div onclick="openEntryForm('${tx.id}')" class="flex items-start justify-between px-4 py-3 active:bg-gray-50 cursor-pointer">
+                    <div class="flex items-start gap-3 min-w-0 flex-1 pr-2">
+                      <span class="text-[13px] text-gray-500 w-16 shrink-0 pt-0.5">${formatTime12h(tx.time)}</span>
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[16px] font-medium text-gray-900">${escapeHtml(tx.category || '미분류')}</div>
+                        ${memoText ? `
+                          <div class="mt-0.5 flex items-start gap-1.5">
+                            <div class="text-[13px] text-gray-600 line-clamp-2 break-all leading-snug">${escapeHtml(memoText)}</div>
+                            ${hasLongMemo ? `
+                              <button
+                                type="button"
+                                onclick="event.stopPropagation(); openMemoFullModal('${tx.id}');"
+                                class="shrink-0 text-[11px] text-blue-600 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded font-medium active:bg-blue-100"
+                              >전체</button>
+                            ` : ''}
+                          </div>
+                        ` : ''}
                       </div>
                     </div>
-                    <div class="text-[16px] font-medium ${amtColor} shrink-0">
+                    <div class="text-[16px] font-medium ${amtColor} shrink-0 pt-0.5">
                       ${formatNumber(tx.amount)}원
                     </div>
                   </div>
@@ -521,6 +591,43 @@
       renderMain();
     }
 
+    // ==================== 메모 전체 보기 팝업 ====================
+    function openMemoFullModal(txId) {
+      const tx = transactions.find(t => t.id === txId);
+      if (!tx) return;
+      document.getElementById('memoFullCategory').textContent = `${tx.category || '미분류'} · ${formatNumber(tx.amount)}원`;
+      document.getElementById('memoFullMeta').textContent = `${tx.date} ${formatTime12h(tx.time)}`;
+      document.getElementById('memoFullText').textContent = tx.memo || '(메모 내용이 없습니다)';
+      document.getElementById('memoFullEditBtn').onclick = function() {
+        closeMemoFullModal();
+        openEntryForm(tx.id);
+      };
+      document.getElementById('memoFullModal').classList.remove('hidden');
+    }
+
+    function openMemoZoomModal() {
+      const memoVal = document.getElementById('inputMemo').value;
+      const catVal = selectedCategory || '미분류';
+      const amtVal = amountStr ? `${formatNumber(amountStr)}원` : '';
+      document.getElementById('memoFullCategory').textContent = `${catVal} ${amtVal ? '· ' + amtVal : ''}`;
+      document.getElementById('memoFullMeta').textContent = '작성 중인 메모 전체 보기';
+      document.getElementById('memoFullText').textContent = memoVal || '(입력된 메모가 없습니다)';
+      document.getElementById('memoFullEditBtn').onclick = function() {
+        closeMemoFullModal();
+        document.getElementById('inputMemo').focus();
+      };
+      document.getElementById('memoFullModal').classList.remove('hidden');
+    }
+
+    function closeMemoFullModal() {
+      document.getElementById('memoFullModal').classList.add('hidden');
+    }
+
+    function autoResizeMemo(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+    }
+
     // ==================== 입력 / 수정 화면 제어 ====================
     function openEntryForm(txId = null, prefill = null) {
       editingId = txId;
@@ -532,6 +639,7 @@
       const now = new Date();
       const defaultDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const defaultTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const memoEl = document.getElementById('inputMemo');
 
       if (txId) {
         const tx = transactions.find(t => t.id === txId);
@@ -541,7 +649,7 @@
         document.getElementById('inputTime').value = tx.time;
         amountStr = String(tx.amount);
         selectedCategory = tx.category;
-        document.getElementById('inputMemo').value = tx.memo;
+        memoEl.value = tx.memo || '';
       } else if (prefill) {
         document.getElementById('deleteEntryBtn').classList.add('hidden');
         setEntryType(prefill.type || 'expense');
@@ -549,7 +657,7 @@
         document.getElementById('inputTime').value = prefill.time || defaultTime;
         amountStr = prefill.amount ? String(prefill.amount) : '';
         selectedCategory = ''; // 사용자가 만든 카테고리 중 직접 선택하도록 비워둠
-        document.getElementById('inputMemo').value = prefill.memo || '';
+        memoEl.value = prefill.memo || '';
       } else {
         document.getElementById('deleteEntryBtn').classList.add('hidden');
         setEntryType('expense');
@@ -557,9 +665,10 @@
         document.getElementById('inputTime').value = defaultTime;
         amountStr = '';
         selectedCategory = '';
-        document.getElementById('inputMemo').value = '';
+        memoEl.value = '';
       }
 
+      autoResizeMemo(memoEl);
       updateDayLabel();
       updateAmountUI();
       updateCategoryDisplay();
@@ -591,7 +700,6 @@
         }
       });
 
-      // 타입 변경 시 해당 타입에 없는 카테고리면 초기화
       if (selectedCategory && !(categories[type] || []).includes(selectedCategory)) {
         selectedCategory = '';
         updateCategoryDisplay();
@@ -681,7 +789,6 @@
         });
       }
 
-      // 저장한 날짜의 연/월로 메인 화면 이동
       const [y, m] = date.split('-');
       currentYear = parseInt(y, 10);
       currentMonth = parseInt(m, 10);
@@ -692,7 +799,9 @@
         editingId = null;
         amountStr = '';
         selectedCategory = '';
-        document.getElementById('inputMemo').value = '';
+        const memoEl = document.getElementById('inputMemo');
+        memoEl.value = '';
+        autoResizeMemo(memoEl);
         updateAmountUI();
         updateCategoryDisplay();
         alert('저장되었습니다. 다음 내역을 입력하세요.');
@@ -717,8 +826,8 @@
       grid.innerHTML = list.map(cat => {
         const active = cat === selectedCategory ? 'border-[#dc2626] bg-red-50 text-[#dc2626] font-semibold' : 'border-gray-200 text-gray-800 active:bg-gray-100';
         return `
-          <button onclick="selectCategory('${cat}')" class="py-3 px-2 rounded-lg border text-[14px] truncate ${active}">
-            ${cat}
+          <button onclick="selectCategory('${escapeHtml(cat)}')" class="py-3 px-2 rounded-lg border text-[14px] truncate ${active}">
+            ${escapeHtml(cat)}
           </button>
         `;
       }).join('');
@@ -760,7 +869,7 @@
       const container = document.getElementById('categoryManagerList');
       container.innerHTML = list.map((cat, idx) => `
         <div class="flex items-center justify-between py-3.5">
-          <span class="text-[15px] text-gray-800">${cat}</span>
+          <span class="text-[15px] text-gray-800">${escapeHtml(cat)}</span>
           <button onclick="removeCategory(${idx})" class="text-xs text-red-500 px-2.5 py-1 border border-red-200 rounded">삭제</button>
         </div>
       `).join('');
@@ -787,53 +896,56 @@
       renderCategoryManagerList();
     }
 
-    // ==================== 메신저 알림 자동 파싱 엔진 ====================
+    // ==================== 메신저 알림 자동 파싱 엔진 (원문 전체 보존) ====================
     function parseNotificationText(rawText) {
-      const text = rawText.replace(/\s+/g, ' ').trim();
+      const cleanLines = rawText
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .join('\n');
+      const flatText = cleanLines.replace(/\s+/g, ' ');
       const now = new Date();
 
       // 1. 수입/지출 판별
       let type = 'expense';
-      if (/(입금|급여|월급|환급|이자|배당|수입|받으셨습니다)/.test(text) && !/(출금|결제|승인|이체출금)/.test(text)) {
+      if (/(입금|급여|월급|환급|이자|배당|수입|받으셨습니다)/.test(flatText) && !/(출금|결제|승인|이체출금)/.test(flatText)) {
         type = 'income';
       }
 
-      // 2. 금액 추출 (예: 16,540원 / 83000원 / 출금 16,540)
+      // 2. 금액 추출
       let amount = 0;
-      const wonMatch = text.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\s*원/);
+      const wonMatch = flatText.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\s*원/);
       if (wonMatch) {
         amount = parseInt(wonMatch[1].replace(/,/g, ''), 10);
       } else {
-        const numMatch = text.match(/(?:출금|입금|결제|승인)\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})/);
+        const numMatch = flatText.match(/(?:출금|입금|결제|승인)\s*([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})/);
         if (numMatch) amount = parseInt(numMatch[1].replace(/,/g, ''), 10);
       }
 
-      // 3. 날짜 추출 (예: 12/04 또는 12.04)
+      // 3. 날짜 추출
       let year = now.getFullYear();
       let month = String(now.getMonth() + 1).padStart(2, '0');
       let day = String(now.getDate()).padStart(2, '0');
-      const dateMatch = text.match(/\b(0?[1-9]|1[0-2])[\/\.\-](0?[1-9]|[12][0-9]|3[01])\b/);
+      const dateMatch = flatText.match(/\b(0?[1-9]|1[0-2])[\/\.\-](0?[1-9]|[12][0-9]|3[01])\b/);
       if (dateMatch) {
         month = dateMatch[1].padStart(2, '0');
         day = dateMatch[2].padStart(2, '0');
       }
 
-      // 4. 시간 추출 (예: 21:23)
+      // 4. 시간 추출
       let time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const timeMatch = text.match(/\b([01]?[0-9]|2[0-3]):([0-5][0-9])\b/);
+      const timeMatch = flatText.match(/\b([01]?[0-9]|2[0-3]):([0-5][0-9])\b/);
       if (timeMatch) {
         time = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`;
       }
 
-      // 5. 메모 구성 (원문 핵심 요약)
-      const memo = text.length > 36 ? text.slice(0, 36) + '...' : text;
-
+      // 5. 메모 전체 보존 (잘라내지 않음)
       return {
         type,
         amount,
         date: `${year}-${month}-${day}`,
         time,
-        memo
+        memo: cleanLines
       };
     }
 
@@ -847,7 +959,6 @@
           openPasteModal();
         }
       } catch (e) {
-        // 클립보드 권한 차단 시 수동 붙여넣기 창 오픈
         openPasteModal();
       }
     }
@@ -945,30 +1056,84 @@
       reader.readAsText(file);
     }
 
+    // ==================== 검색 기능 (메모 내용·카테고리·날짜·금액 통합 검색 + 하이라이트) ====================
+    function highlightText(text, keyword) {
+      const safeText = escapeHtml(text || '');
+      if (!keyword) return safeText;
+      const escapedKw = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedKw})`, 'gi');
+      return safeText.replace(regex, '<mark class="search-hl">$1</mark>');
+    }
+
     function openSearchModal() {
-      document.getElementById('extraModalTitle').textContent = '내역 검색';
+      document.getElementById('extraModalTitle').textContent = '메모 · 내역 검색';
       document.getElementById('extraModalBody').innerHTML = `
-        <input type="text" id="searchKeyword" oninput="runSearch()" placeholder="카테고리 또는 메모 검색..." class="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm mb-4 outline-none" />
-        <div id="searchResults" class="divide-y divide-gray-100"></div>
+        <div class="sticky top-0 bg-white pb-3">
+          <div class="relative">
+            <input
+              type="text"
+              id="searchKeyword"
+              oninput="runSearch()"
+              placeholder="메모 속 단어, 가맹점, 카테고리, 금액 검색..."
+              class="w-full border border-gray-300 rounded-lg pl-3.5 pr-9 py-2.5 text-[15px] outline-none focus:border-gray-600"
+            />
+            <button onclick="document.getElementById('searchKeyword').value=''; runSearch();" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm px-1">✕</button>
+          </div>
+          <div id="searchCountLabel" class="text-xs text-gray-500 mt-2"></div>
+        </div>
+        <div id="searchResults" class="divide-y divide-gray-200"></div>
       `;
       document.getElementById('extraModal').classList.remove('hidden');
       runSearch();
+      setTimeout(() => {
+        const inp = document.getElementById('searchKeyword');
+        if (inp) inp.focus();
+      }, 100);
     }
 
     function runSearch() {
-      const kw = (document.getElementById('searchKeyword').value || '').toLowerCase();
-      const matched = transactions.filter(t =>
-        (t.category || '').toLowerCase().includes(kw) || (t.memo || '').toLowerCase().includes(kw)
-      );
+      const rawKw = (document.getElementById('searchKeyword').value || '').trim();
+      const kwLower = rawKw.toLowerCase();
+      const kwDigits = rawKw.replace(/,/g, '');
+
+      const sorted = [...transactions].sort((a, b) => {
+        if (a.date !== b.date) return b.date.localeCompare(a.date);
+        return b.time.localeCompare(a.time);
+      });
+
+      const matched = rawKw === ''
+        ? sorted
+        : sorted.filter(t => {
+            const catMatch = String(t.category || '').toLowerCase().includes(kwLower);
+            const memoMatch = String(t.memo || '').toLowerCase().includes(kwLower);
+            const dateMatch = String(t.date || '').toLowerCase().includes(kwLower);
+            const amtMatch = kwDigits && String(t.amount || '').includes(kwDigits);
+            return catMatch || memoMatch || dateMatch || amtMatch;
+          });
+
+      const countEl = document.getElementById('searchCountLabel');
+      if (countEl) {
+        countEl.textContent = rawKw
+          ? `'${rawKw}' 검색 결과 ${matched.length}건`
+          : `전체 내역 ${matched.length}건 (메모 단어를 입력하세요)`;
+      }
+
       document.getElementById('searchResults').innerHTML = matched.map(t => `
-        <div onclick="closeExtraModal(); openEntryForm('${t.id}');" class="py-3 flex justify-between items-center cursor-pointer">
-          <div>
-            <div class="text-xs text-gray-400">${t.date} ${formatTime12h(t.time)}</div>
-            <div class="text-[15px] font-medium">${t.category} <span class="text-xs text-gray-500 font-normal">${t.memo}</span></div>
+        <div onclick="closeExtraModal(); openEntryForm('${t.id}');" class="py-3.5 cursor-pointer active:bg-gray-50">
+          <div class="flex justify-between items-center mb-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-gray-400">${highlightText(t.date, rawKw)} ${formatTime12h(t.time)}</span>
+              <span class="text-[15px] font-semibold text-gray-900">${highlightText(t.category || '미분류', rawKw)}</span>
+            </div>
+            <div class="text-[15px] font-semibold ${t.type === 'income' ? 'text-[#2563eb]' : 'text-[#dc2626]'}">
+              ${formatNumber(t.amount)}원
+            </div>
           </div>
-          <div class="font-medium ${t.type === 'income' ? 'text-[#2563eb]' : 'text-[#dc2626]'}">${formatNumber(t.amount)}원</div>
+          ${t.memo ? `
+            <div class="text-[14px] text-gray-700 bg-gray-50 rounded-md p-2.5 mt-1 whitespace-pre-wrap break-words leading-relaxed">${highlightText(t.memo, rawKw)}</div>
+          ` : ''}
         </div>
-      `).join('') || '<div class="text-center text-gray-400 py-10 text-sm">검색 결과가 없습니다.</div>';
+      `).join('') || '<div class="text-center text-gray-400 py-14 text-sm">일치하는 메모나 내역이 없습니다.</div>';
     }
 
     function openStatsModal() {
@@ -989,7 +1154,7 @@
             return `
               <div class="mb-4">
                 <div class="flex justify-between text-sm mb-1">
-                  <span class="font-medium text-gray-800">${cat} (${pct}%)</span>
+                  <span class="font-medium text-gray-800">${escapeHtml(cat)} (${pct}%)</span>
                   <span class="font-semibold text-[#dc2626]">${formatNumber(amt)}원</span>
                 </div>
                 <div class="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden">
